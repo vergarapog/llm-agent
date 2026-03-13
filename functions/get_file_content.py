@@ -1,5 +1,5 @@
 import os
-from ..config import MAX_CHARS
+from config import MAX_CHARS
 
 def get_file_content(working_directory, file_path):
 
@@ -10,13 +10,18 @@ def get_file_content(working_directory, file_path):
         is_valid_file = os.path.commonpath([abs_working_directory, target_file]) == abs_working_directory
 
         if not is_valid_file:
-            f'Error: cannot read "{file_path}" as it is outside the permitted working direcory'
+            return f'Error: cannot read "{file_path}" as it is outside the permitted working directory'
 
         if not os.path.isfile(target_file):
-            f'Error: File not found or is not a regular file: "{file_path}"'
+            return f'Error: File not found or is not a regular file: "{file_path}"'
 
         with open(target_file, "r") as f:
-            return f.read(MAX_CHARS)
+            content = f.read(MAX_CHARS)
+
+            if f.read(1):
+                content += f'[... File "{file_path}" truncated at {MAX_CHARS} characters]'
+
+            return content
         
     except Exception as e:
         return f'Error reading file path: "{file_path}": {e}'
