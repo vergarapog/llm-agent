@@ -1,5 +1,20 @@
 import os
 from config import MAX_CHARS
+from google.genai import types
+
+schema_get_file_content = types.FunctionDeclaration(
+    name="get_file_content",
+    description="Reads up to MAX_CHARS characters from a specified file within the working directory. The file path is relative.",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+               description="Relative path to the file within the working directory to read its content."
+            )
+        }
+    )
+)
 
 def get_file_content(working_directory, file_path):
 
