@@ -3,7 +3,7 @@ import argparse
 from dotenv import load_dotenv
 from google.genai import types
 from prompts import system_prompt
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 
 load_dotenv()
@@ -41,11 +41,27 @@ def main():
 
     if response.function_calls:
         function_calls = response.function_calls
-        for fc in function_calls:
-            print(f"Calling function: {fc.name}({fc.args})")
-    
+        fc_results = []
 
-    print(response.text)
+        for fc in function_calls:
+            # print(f"Calling function: {fc.name}({fc.args})")
+            function_call_result = call_function(fc, args.verbose)
+
+            if not function_call_result.parts:
+                raise Exception("Empty parts in function call result")
+            
+            if not function_call_result.parts[0].function_response:
+                raise Exception("Missing function response in function call result")
+            
+            if not function_call_result.parts[0].function_response.response:
+                raise Exception("Missing actual function result")
+            
+            fc_results.append(function_call_result.parts[0])
+
+        print(f"-> {function_call_result.parts[0].function_response.response}")
+
+    else:
+        print(response.text)
 
 
 if __name__ == "__main__":
