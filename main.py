@@ -26,42 +26,58 @@ def main():
 
     messages = [types.Content(role="user", parts=[types.Part(text=args.user_prompt)])]
 
-    response = client.models.generate_content(
+    for i in range(20):
+        response = client.models.generate_content(
         model='gemini-2.5-flash',
         contents=messages,
         config=types.GenerateContentConfig(tools=[available_functions], system_instruction=system_prompt)
-    )
-    if response.usage_metadata == None:
-        raise RuntimeError("Api usage_metadata not found")
+         )
+        
+        if response.candidates:
+            for candidate in response.candidates:
+                messages.append(candidate.content)
     
-    if args.verbose:
-        print(f"User prompt: {args.user_prompt}")
-        print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
-        print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
+        if response.usage_metadata == None:
+            raise RuntimeError("Api usage_metadata not found")
+        
+        if args.verbose:
+            print(f"User prompt: {args.user_prompt}")
+            print(f"Prompt tokens: {response.usage_metadata.prompt_token_count}")
+            print(f"Response tokens: {response.usage_metadata.candidates_token_count}")
 
-    if response.function_calls:
-        function_calls = response.function_calls
-        fc_results = []
+        function_responses = []
+        
 
-        for fc in function_calls:
-            # print(f"Calling function: {fc.name}({fc.args})")
-            function_call_result = call_function(fc, args.verbose)
+        if response.function_calls:
+            function_calls = response.function_calls
 
-            if not function_call_result.parts:
-                raise Exception("Empty parts in function call result")
-            
-            if not function_call_result.parts[0].function_response:
-                raise Exception("Missing function response in function call result")
-            
-            if not function_call_result.parts[0].function_response.response:
-                raise Exception("Missing actual function result")
-            
-            fc_results.append(function_call_result.parts[0])
+            for fc in function_calls:
+                # print(f"Calling function: {fc.name}({fc.args})")
+                function_call_result = call_function(fc, args.verbose)
 
-        print(f"-> {function_call_result.parts[0].function_response.response}")
+                if not function_call_result.parts:
+                    raise Exception("Empty parts in function call result")
+                
+                if not function_call_result.parts[0].function_response:
+                    raise Exception("Missing function response in function call result")
+                
+                if not function_call_result.parts[0].function_response.response:
+                    raise Exception("Missing actual function result")
+                
+                function_responses.append(function_call_result.parts[0])
 
-    else:
-        print(response.text)
+            print(f"-> {function_call_result.parts[0].function_response.response}")
+
+        else:
+            print(response.text)
+            break
+
+        messages.append(types.Content(role="user", parts=function_responses))
+
+        if i == 20:
+            raise Exception('Maximum number of iterations reached')
+
+
 
 
 if __name__ == "__main__":
